@@ -27,6 +27,16 @@ jobs:
         env:
           CHROME_CHANNEL: chrome
           TEST_DEMO: "1"
+      - name: Verify the hosted Worker and D1 integration
+        working-directory: cloud
+        env:
+          CHROME_CHANNEL: chrome
+        run: |
+          npm ci
+          npm run check
+          npm run build
+          npm test
+          npm run test:browser
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

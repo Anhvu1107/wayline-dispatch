@@ -1,0 +1,9 @@
+[
+  {
+    "slug": "wayline-dispatch",
+    "name": "Wayline",
+    "key": "routes",
+    "description": "A last-mile route planner with an exact round-trip solver, interactive map and saved dispatch plans.",
+    "source": "https://github.com/Anhvu1107/wayline-dispatch"
+  }
+]

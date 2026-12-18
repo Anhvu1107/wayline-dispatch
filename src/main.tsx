@@ -1,7 +1,7 @@
 import { Access, useCanEdit } from "./AccountPanel";
 import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { RotateCcw, CodeXml, RefreshCw, X, LayoutGrid } from "lucide-react";
+import { RotateCcw, CodeXml, RefreshCw, X } from "lucide-react";
 import { schema, apply } from "./domain";
 import {
   demo,
@@ -160,10 +160,6 @@ function Workspace() {
         </button>
         <a href="https://github.com/Anhvu1107/wayline-dispatch">
           <CodeXml size={17} /> Source
-        </a>
-        <a href="https://anhvu1107.github.io/fullstack-showcase/">
-          <LayoutGrid size={16} />
-          All projects
         </a>
       </footer>
     </>

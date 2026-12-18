@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+dist/
+*.db*
+*.env*
+*.log
+.dev.vars*
+.sites-runtime/
+.sites-local/
