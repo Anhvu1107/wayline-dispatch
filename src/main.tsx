@@ -1,3 +1,4 @@
+import { Access, useCanEdit } from "./AccountPanel";
 import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { RotateCcw, CodeXml, RefreshCw, X, LayoutGrid } from "lucide-react";
@@ -20,6 +21,7 @@ export type Props = {
   send: (action: Parameters<typeof apply>[1]) => Promise<boolean>;
 };
 function Workspace() {
+  const canEdit = useCanEdit();
   const [snapshot, update] = useState<Snapshot>();
   const [message, warn] = useState("");
   const [error, failed] = useState("");
@@ -63,7 +65,7 @@ function Workspace() {
     };
   }, []);
   async function send(action: Parameters<typeof apply>[1]) {
-    if (!snapshot || pending.current || error) return false;
+    if (!canEdit || !snapshot || pending.current || error) return false;
     pending.current = true;
     serial.current++;
     busy(true);
@@ -149,7 +151,10 @@ function Workspace() {
                   : "Connected · SQLite"}
           {snapshot && !error ? " · v" + snapshot.version : ""}
         </span>
-        <button disabled={saving} onClick={demo ? reset : refresh}>
+        <button
+          disabled={saving || (demo && !canEdit)}
+          onClick={demo ? reset : refresh}
+        >
           {demo ? <RotateCcw size={14} /> : <RefreshCw size={14} />}
           {demo ? "Reset demo" : "Refresh"}
         </button>
@@ -164,4 +169,8 @@ function Workspace() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<Workspace />);
+createRoot(document.getElementById("root")!).render(
+  <Access name={"Wayline"} demo={demo}>
+    <Workspace />
+  </Access>,
+);

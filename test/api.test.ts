@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createApi } from "../src/server";
+import { signed } from "./client.ts";
 import { initial, report, apply } from "../src/domain";
 import { example, rejected } from "./fixtures";
 const url = "/api/routes";
 test("bad payloads and failed business rules never advance history", async (t) => {
-  const app = createApi();
+  const app = await signed();
   t.after(() => app.close());
   for (const [action, status] of [
     [{}, 400],
@@ -25,7 +25,7 @@ test("bad payloads and failed business rules never advance history", async (t) =
   assert.equal((await app.inject(url + "/history")).json().length, 2);
 });
 test("two callers editing the same revision cannot both commit", async (t) => {
-  const a = createApi();
+  const a = await signed();
   t.after(() => a.close());
   const send = () =>
     a.inject({ url, method: "POST", payload: { version: 0, action: example } });
@@ -36,7 +36,7 @@ test("the accepted write survives reopening and agrees with the report", async (
   const dir = mkdtempSync(join(tmpdir(), "routes-"));
   const path = join(dir, "test.db");
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const first = createApi(path);
+  const first = await signed(path);
   const res = await first.inject({
     method: "POST",
     url,
@@ -44,7 +44,7 @@ test("the accepted write survives reopening and agrees with the report", async (
   });
   await first.close();
   assert.equal(res.statusCode, 200);
-  const next = createApi(path);
+  const next = await signed(path);
   try {
     const expected = apply(initial, example, 1);
     assert.deepEqual((await next.inject(url)).json(), {
@@ -70,13 +70,13 @@ test("an acknowledged command can be replayed after reopen without a second writ
     headers: key,
     payload: { version: 0, action: example },
   };
-  const api = createApi(file);
+  const api = await signed(file);
   try {
     assert.equal((await api.inject(options)).statusCode, 200);
   } finally {
     await api.close();
   }
-  const again = createApi(file);
+  const again = await signed(file);
   t.after(async () => {
     await again.close();
     rmSync(dir, { recursive: true, force: true });
@@ -97,7 +97,7 @@ test("an acknowledged command can be replayed after reopen without a second writ
   assert.equal((await again.inject(url + "/history")).json().length, 2);
 });
 test("a rejected command never consumes its retry key", async (t) => {
-  const a = createApi();
+  const a = await signed();
   t.after(() => a.close());
   const options = {
     url,
@@ -127,7 +127,7 @@ test("a rejected command never consumes its retry key", async (t) => {
 });
 
 test("route preview returns an itinerary without writing to the dispatch log", async (t) => {
-  const app = createApi();
+  const app = await signed();
   t.after(() => app.close());
   const solve = (ids: number[]) =>
     app.inject({

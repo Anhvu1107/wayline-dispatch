@@ -9,7 +9,10 @@
     "demo": "tsc && vite build --mode demo",
     "dev:demo": "vite --mode demo",
     "format": "prettier --write src test vite.config.ts",
-    "test:browser": "tsx test/browser.mjs"
+    "test:browser": "tsx test/browser.mjs",
+    "test:load": "tsx test/load.mjs",
+    "test:smoke": "tsx test/load.mjs --quick",
+    "test:steady": "tsx test/load.mjs --steady"
   },
   "type": "module",
   "dependencies": {

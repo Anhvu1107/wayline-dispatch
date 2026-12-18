@@ -1,3 +1,4 @@
+import { useCanEdit } from "./AccountPanel";
 import type { Props } from "./main";
 
 import { useState } from "react";
@@ -12,6 +13,7 @@ import {
 import { places, length, solve, itinerary, runCSV } from "./domain";
 const sample = [1, 2, 3, 4, 5, 6];
 export default function App({ state, send }: Props) {
+  const readOnly = !useCanEdit();
   const [ids, set] = useState(sample);
   const [optimized, opt] = useState(false);
   const route = optimized ? solve(ids) : ids;
@@ -227,7 +229,7 @@ export default function App({ state, send }: Props) {
           </small>
           <button
             className="primary"
-            disabled={ids.length < 2}
+            disabled={readOnly || ids.length < 2}
             onClick={() => send({ type: "dispatch", ids: route, departure })}
           >
             Save run <MoveUpRight />

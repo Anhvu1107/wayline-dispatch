@@ -38,7 +38,25 @@ npm start
 
 Open [localhost on port 3000](http://127.0.0.1:3000). Set `PORT` or `DB_PATH` to override the defaults. The local database is `routes.db`. For a disposable session use `DB_PATH=:memory:`.
 
+## Sign in and manage access
+
+On first launch, use the private code printed by `npm start` to activate `admin`. Choose a 15–128 character passphrase within 30 minutes. Restart to replace an unused setup code. Use **Team** to invite a Viewer or Editor, change access and review the audit log.
+
+The API requires a session. Viewers can read the workspace, Editors can commit changes and Admins can also inspect history and manage the team. The Pages demo lets visitors simulate Editor and Viewer locally without entering credentials.
+
+[Setup and HTTP headers](docs/ACCESS.md) · [Enforcement](src/access.ts) · [Access tests](test/access.test.ts) · [Load results](docs/LOAD.md)
+
+<details>
+<summary>Team management in the connected app</summary>
+
+![Team and role controls](docs/team.png)
+
+</details>
+
 ## API
+
+Use an authenticated client for the examples below. POST and PATCH requests require `X-Workspace: 1` and authenticated mutations require the session's `X-CSRF-Token`. Retry keys are scoped to the signed-in account. Only admins can read the history endpoint.
+
 
 | Request | Result |
 | --- | --- |
@@ -93,6 +111,8 @@ For a manual check, send the first POST twice with the same version and `Idempot
 
 ## Verification
 
+Run `npm run test:smoke` for the CI workload. The [benchmark guide](docs/LOAD.md) gives the exact commands, measured latencies and limits for the full and multi-account workloads.
+
 ```sh
 npm test
 npm run build
@@ -106,4 +126,4 @@ Run `npm run demo` to produce `demo-dist/` independently of the connected build 
 
 ## Scope
 
-This is a local, single-workspace portfolio app with synthetic data. The API binds to loopback and has no user authentication. Each revision stores a whole snapshot for straightforward recovery and inspection. For a shared deployment, add identity and permissions, normalize growing collections and define a retention policy before exposing the service.
+This local workspace uses synthetic data. Each revision stores a complete snapshot for recovery and inspection. Before a wider rollout, address backup and retention policies, recovery for lost passwords, TLS termination and the cost of growing snapshot history.

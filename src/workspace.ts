@@ -1,3 +1,4 @@
+import { request } from "./session";
 import { z } from "zod";
 import { initial, apply, savedState, type State } from "./domain";
 export const demo = import.meta.env.VITE_DEMO === "1";
@@ -18,7 +19,7 @@ function local(): Snapshot {
 }
 export async function read(): Promise<Snapshot> {
   if (demo) return local();
-  const res = await fetch(endpoint, {
+  const res = await request(endpoint, {
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
   });
@@ -61,7 +62,7 @@ export async function write(
   };
   const body = JSON.stringify({ version, action });
   const send = async () => {
-    const response = await fetch(endpoint, {
+    const response = await request(endpoint, {
       method: "POST",
       headers,
       body,

@@ -8,3 +8,9 @@ const url = await api.listen({
   host: "127.0.0.1",
 });
 console.log("Wayline is ready at " + url);
+
+if (api.setupKey)
+  console.log(
+    "Activate admin within 30 minutes using this private code (restart to renew): " +
+      api.setupKey,
+  );
