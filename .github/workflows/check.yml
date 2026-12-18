@@ -18,11 +18,18 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npm run test:browser
+        env:
+          CHROME_CHANNEL: chrome
       - run: npm run demo
+      - run: npm run test:browser
+        env:
+          CHROME_CHANNEL: chrome
+          TEST_DEMO: "1"
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
-          path: dist
+          path: demo-dist
   publish:
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

@@ -1,119 +1,111 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { RotateCcw, CodeXml, RefreshCw, X } from "lucide-react";
-import { initial, apply, schema, type State } from "./domain";
+import { RotateCcw, CodeXml, RefreshCw, X, LayoutGrid } from "lucide-react";
+import { schema, apply } from "./domain";
+import {
+  demo,
+  read,
+  write,
+  restore,
+  storageKey,
+  type Snapshot,
+} from "./workspace";
 import "./base.css";
 import App from "./App";
 import "./style.css";
 
 export type Props = {
-  state: State;
+  state: Snapshot["state"];
+  saving: boolean;
   send: (action: Parameters<typeof apply>[1]) => Promise<boolean>;
 };
-type Snapshot = { version: number; state: State };
-const demo = import.meta.env.VITE_DEMO === "1";
-const endpoint = "/api/routes";
-const storageKey = "wayline-dispatch:v1";
-const seed = { version: 0, state: initial };
-function local(): Snapshot {
-  const data = localStorage.getItem(storageKey);
-  return data ? JSON.parse(data) : seed;
-}
-async function current(): Promise<Snapshot> {
-  if (demo) return local();
-  const res = await fetch(endpoint, { cache: "no-store" });
-  if (!res.ok) throw Error("Could not load the workspace.");
-  return res.json();
-}
-
 function Workspace() {
-  const [snapshot, setSnapshot] = useState<Snapshot>();
+  const [snapshot, update] = useState<Snapshot>();
   const [message, warn] = useState("");
+  const [error, failed] = useState("");
   const [saving, busy] = useState(false);
   const [generation, remount] = useState(0);
+  const pending = useRef(false);
+  const serial = useRef(0);
   async function refresh() {
+    if (pending.current) return;
+    const request = ++serial.current;
     try {
-      const next = await current();
-      setSnapshot((prev) =>
-        !demo && prev && prev.version > next.version ? prev : next,
-      );
+      const s = await read();
+      if (serial.current === request) {
+        update(s);
+        failed("");
+      }
     } catch {
-      warn(
-        "Storage unavailable. Check the connection or allow site storage and refresh.",
-      );
+      if (serial.current === request)
+        failed(
+          demo
+            ? "Cannot read saved data. Retry or reset this demo to restore the sample."
+            : "Connection unavailable. Check the local server and retry.",
+        );
     }
   }
   useEffect(() => {
     void refresh();
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === storageKey) void refresh();
+    const changed = (event: StorageEvent) => {
+      if (event.key === storageKey || event.key === null) void refresh();
     };
-    if (demo) window.addEventListener("storage", onStorage);
-    const id = demo
-      ? undefined
-      : setInterval(() => {
-          if (!document.hidden) void refresh();
-        }, 5000);
+    if (demo) window.addEventListener("storage", changed);
+    const visible = () => {
+      if (!document.hidden) void refresh();
+    };
+    document.addEventListener("visibilitychange", visible);
+    const id = demo ? undefined : setInterval(visible, 5000);
     return () => {
+      document.removeEventListener("visibilitychange", visible);
       clearInterval(id);
-      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("storage", changed);
     };
   }, []);
   async function send(action: Parameters<typeof apply>[1]) {
-    if (!snapshot || saving) return false;
-    warn("");
+    if (!snapshot || pending.current || error) return false;
+    pending.current = true;
+    serial.current++;
     busy(true);
+    warn("");
+    const parsed = schema.safeParse(action);
     try {
-      const parsed = schema.safeParse(action);
-      if (!parsed.success) throw Error(parsed.error.issues[0].message);
-      const { version, state } = snapshot;
-      if (demo) {
-        if (local().version !== version) {
-          await refresh();
-          throw Error("Workspace updated. Please retry.");
-        }
-        const next = {
-          version: version + 1,
-          state: apply(state, parsed.data, version + 1),
-        };
-        localStorage.setItem(storageKey, JSON.stringify(next));
-        setSnapshot(next);
-      } else {
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ version, action }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          if (res.status === 409) await refresh();
-          throw Error(data.message);
-        }
-        setSnapshot(data);
-      }
+      if (!parsed.success) throw new RangeError(parsed.error.issues[0].message);
+      const next = await write(snapshot, parsed.data);
+      update(next);
       return true;
-    } catch (err) {
-      warn(err instanceof Error ? err.message : "Could not save changes.");
+    } catch (e) {
+      warn(
+        e instanceof RangeError
+          ? e.message
+          : demo
+            ? "Save failed. Check browser storage. Your last saved version is intact."
+            : "Could not confirm the save. Check the refreshed records before submitting again.",
+      );
       return false;
     } finally {
+      pending.current = false;
       busy(false);
+      // A second tab may have committed between our write and the storage event.
+      void refresh();
     }
   }
-  function reset() {
-    if (!demo) {
-      warn("");
-      void refresh();
-      return;
-    }
+  async function reset() {
     if (
-      confirm(
-        "Restore the sample data? Your changes in this browser will be removed.",
+      pending.current ||
+      !confirm(
+        "Restore sample data? This clears only this demo in this browser.",
       )
-    ) {
-      localStorage.removeItem(storageKey);
-      setSnapshot(seed);
-      warn("");
+    )
+      return;
+    serial.current++;
+    try {
+      await restore();
       remount((n) => n + 1);
+      warn("");
+      await refresh();
+    } catch {
+      failed("Storage unavailable. Allow browser storage to use this demo.");
     }
   }
   return (
@@ -126,25 +118,47 @@ function Workspace() {
           </button>
         </aside>
       )}
+      {error && (
+        <div className="recovery spread" role="alert">
+          {error}
+          <button onClick={refresh}>Retry</button>
+        </div>
+      )}
       {snapshot ? (
-        <App key={generation} state={snapshot.state} send={send} />
+        <div aria-busy={saving} inert={Boolean(error)}>
+          <App
+            key={generation}
+            state={snapshot.state}
+            saving={saving}
+            send={send}
+          />
+        </div>
       ) : (
-        <main>Opening Wayline…</main>
+        !error && <main>Opening Wayline…</main>
       )}
       <footer>
         <span aria-live="polite">
           {saving
             ? "Saving…"
-            : demo
-              ? "Local demo · Saved in this browser"
-              : "Connected · SQLite"}
+            : error
+              ? "Unavailable"
+              : !snapshot
+                ? "Loading…"
+                : demo
+                  ? "Local demo · Saved in this browser"
+                  : "Connected · SQLite"}
+          {snapshot && !error ? " · v" + snapshot.version : ""}
         </span>
-        <button onClick={reset}>
+        <button disabled={saving} onClick={demo ? reset : refresh}>
           {demo ? <RotateCcw size={14} /> : <RefreshCw size={14} />}
           {demo ? "Reset demo" : "Refresh"}
         </button>
         <a href="https://github.com/Anhvu1107/wayline-dispatch">
           <CodeXml size={17} /> Source
+        </a>
+        <a href="https://anhvu1107.github.io/fullstack-showcase/">
+          <LayoutGrid size={16} />
+          All projects
         </a>
       </footer>
     </>

@@ -97,3 +97,79 @@ aside .primary {
     white-space: normal;
   }
 }
+
+.dispatch {
+  min-width: 0;
+  align-self: start;
+}
+.dispatch .map {
+  width: 100%;
+}
+.timeline {
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.list {
+  max-height: 305px;
+}
+.list .row {
+  gap: 4px;
+  flex-wrap: nowrap;
+  padding: 3px;
+  border-radius: 8px;
+}
+.list .row.selected {
+  background: #e6f2db;
+}
+.pin.selected {
+  box-shadow: 0 0 0 5px #def670;
+  z-index: 1;
+}
+.list .stop {
+  margin-right: auto;
+  padding-left: 4px;
+  line-height: 1.2;
+}
+.stop small {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.list button {
+  margin: 0;
+  padding: 4px 6px;
+}
+.layout {
+  grid-template-columns: minmax(0, 1fr) 336px;
+}
+header {
+  margin-bottom: 8px;
+}
+.list span {
+  flex: none;
+}
+aside.panel {
+  gap: 11px;
+}
+@media (max-width: 940px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .timeline {
+    font-size: 0.9rem;
+  }
+  .map {
+    min-width: 0;
+  }
+}
+@media (max-width: 380px) {
+  .list button {
+    padding: 4px;
+  }
+  .list .stop {
+    font-size: 0.83rem;
+  }
+}

@@ -51,11 +51,15 @@ export function solve(ids: number[]) {
   }
   return visit(0, (1 << ids.length) - 1).order;
 }
+const departure = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const schema = z.strictObject({
   type: z.literal("dispatch"),
+  departure: departure.optional(),
   ids: z.array(z.int().min(1).max(9)).min(2).max(9),
 });
-export type State = { trips: { id: number; ids: number[]; km: number }[] };
+export type State = {
+  trips: { id: number; ids: number[]; km: number; departure?: string }[];
+};
 export const initial: State = { trips: [] };
 export function apply(
   s: State,
@@ -65,10 +69,15 @@ export function apply(
   if (new Set(a.ids).size !== a.ids.length)
     throw new RangeError("Use each stop once.");
   return {
-    trips: [{ id: revision, ids: a.ids, km: length(a.ids) }, ...s.trips].slice(
-      0,
-      20,
-    ),
+    trips: [
+      {
+        id: revision,
+        ids: a.ids,
+        km: length(a.ids),
+        departure: a.departure ?? "09:00",
+      },
+      ...s.trips,
+    ].slice(0, 20),
   };
 }
 export const report = (s: State) =>
@@ -77,3 +86,42 @@ export const report = (s: State) =>
     actualKm: t.km,
     shortestKm: length(solve(t.ids)),
   }));
+
+// Validate persisted data before it reaches a view.
+export const savedState = z.object({
+  trips: z
+    .array(
+      z.object({
+        id: z.int(),
+        ids: schema.shape.ids,
+        departure: departure.optional(),
+        km: z.number().nonnegative(),
+      }),
+    )
+    .max(20),
+});
+
+export function itinerary(ids: number[], start: string) {
+  const [h, m] = departure.parse(start).split(":").map(Number);
+  let elapsed = 0;
+  return [...ids, 0].map((id, index) => {
+    const km = dist(index === 0 ? 0 : ids[index - 1], id);
+    elapsed += (km * 60) / 25;
+    const minute = h * 60 + m + Math.ceil(elapsed);
+    const eta =
+      String(Math.floor(minute / 60) % 24).padStart(2, "0") +
+      ":" +
+      String(minute % 60).padStart(2, "0") +
+      (minute >= 1440 ? " (+1d)" : "");
+    if (id !== 0) elapsed += 5;
+    return { id, name: places[id].name, km, eta };
+  });
+}
+export function runCSV(ids: number[], start: string) {
+  return [
+    "order,destination,leg_km,arrival",
+    ...itinerary(ids, start).map((s, i) =>
+      [i + 1, s.name, s.km.toFixed(2), s.eta].join(","),
+    ),
+  ].join("\r\n");
+}

@@ -24,3 +24,36 @@ test("all nine stops are retained and the tour never grows", () => {
 });
 test("round trip includes depot return", () =>
   assert.equal(d.length([3]), 2 * d.dist(0, 3)));
+
+test("stored snapshots reject malformed state", () => {
+  assert.ok(d.savedState.safeParse(d.initial).success);
+  assert.equal(d.savedState.safeParse({}).success, false);
+});
+
+test("driver itinerary contains the return, preserves distance and rolls into tomorrow", () => {
+  const legs = d.itinerary([1, 2], "23:59");
+  assert.ok(legs.every((l) => l.eta.endsWith("(+1d)")));
+  assert.equal(legs.at(-1)!.id, 0);
+  assert.equal(
+    legs.reduce((km, l) => km + l.km, 0),
+    d.length([1, 2]),
+  );
+  assert.equal(d.runCSV([1, 2], "09:00").split("\r\n").length, 4);
+});
+test("exhaustive reference agrees through six stops and every subset of the fixture", () => {
+  function brute(ids: number[], route: number[] = []): number {
+    if (!ids.length) return d.length(route);
+    return Math.min(
+      ...ids.map((id) =>
+        brute(
+          ids.filter((x) => id !== x),
+          [...route, id],
+        ),
+      ),
+    );
+  }
+  for (let mask = 1; mask < 64; mask++) {
+    const subset = [2, 7, 1, 5, 3, 9].filter((_, i) => mask & (1 << i));
+    assert.ok(Math.abs(brute(subset) - d.length(d.solve(subset))) < 1e-8);
+  }
+});
