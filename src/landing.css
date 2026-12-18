@@ -414,3 +414,9 @@ figcaption button {
     margin-top: 22px;
   }
 }
+
+html[lang="vi"] h1,
+html[lang="vi"] h1 em {
+  font-family: "Times New Roman", serif;
+  letter-spacing: -0.035em;
+}

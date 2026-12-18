@@ -2,9 +2,9 @@
 
 A last-mile route planner with an exact round-trip solver, interactive map and saved dispatch plans.
 
-[Run locally](#run-locally) · [CI results](https://github.com/Anhvu1107/wayline-dispatch/actions/workflows/check.yml) · [Business rules](src/domain.ts) · [API tests](test/api.test.ts)
+[Explore Wayline](https://anhvu1107.github.io/wayline-dispatch/) · [Run locally](#run-locally) · [CI results](https://github.com/Anhvu1107/wayline-dispatch/actions/workflows/check.yml) · [Business rules](src/domain.ts) · [API tests](test/api.test.ts)
 
-[![Public overview](docs/landing.png)](#run-locally)
+[![Interactive Wayline overview](docs/landing.png)](https://anhvu1107.github.io/wayline-dispatch/)
 
 ## Inside the workspace
 
@@ -14,7 +14,7 @@ A last-mile route planner with an exact round-trip solver, interactive map and s
 
 Move the first stop down, set departure to 23:59 and optimize. Export the itinerary. The last row must return to North terminal on the following day.
 
-Select the primary action on the overview to open the application, then create an account with an email and password to get your own private workspace. Save a change, sign out, restart the server and sign in again. The same SQLite file retains your changes.
+When running locally, select the primary action on the overview to open the application, then create an account with an email and password to get your own private workspace. Save a change, sign out, restart the server and sign in again. The same SQLite file retains your changes.
 
 [Sign-in preview](docs/login.png) · [Workspace isolation tests](test/email.test.ts) · [Persistence check](test/restart.mjs)
 
