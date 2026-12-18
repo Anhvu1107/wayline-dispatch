@@ -13,6 +13,11 @@ import {
   verify,
 } from "./identity.ts";
 
+const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
+const registration = z.strictObject({ email, password });
+const emailLogin = z
+  .strictObject({ email, password: z.string().min(1).max(128) })
+  .transform(({ email, password }) => ({ username: email, password }));
 const login = z.strictObject({
   username,
   password: z.string().min(1).max(128),
@@ -32,7 +37,12 @@ const update = z.union([
   z.strictObject({ disabled: z.boolean() }),
   z.strictObject({ reissue: z.literal(true) }),
 ]);
-type User = { id: number; username: string; role: z.infer<typeof role> };
+type User = {
+  workspace: number;
+  id: number;
+  username: string;
+  role: z.infer<typeof role>;
+};
 type Account = User & {
   hash: string | null;
   invitation: string | null;
@@ -60,6 +70,7 @@ export function installAccess(
   api: FastifyInstance,
   db: DatabaseSync,
   resource: string,
+  seed: (workspace: number) => void,
 ) {
   const site = process.env.APP_ORIGIN;
   if (site && (new URL(site).origin !== site || !site.startsWith("https://")))
@@ -106,13 +117,36 @@ export function installAccess(
  id INTEGER PRIMARY KEY, actor TEXT NOT NULL, event TEXT NOT NULL,
  target TEXT NOT NULL, recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
  ) STRICT;`);
+  atomic(() => {
+    for (const table of [users, events]) {
+      if (
+        !db
+          .prepare("PRAGMA table_info(" + table + ")")
+          .all()
+          .some((col) => col.name === "workspace")
+      )
+        db.exec(
+          "ALTER TABLE " +
+            table +
+            " ADD COLUMN workspace INTEGER NOT NULL DEFAULT 0",
+        );
+      db.exec(
+        "CREATE INDEX IF NOT EXISTS " +
+          table +
+          "_scope ON " +
+          table +
+          "(workspace,id)",
+      );
+    }
+  });
   const lookup = db.prepare("SELECT * FROM " + users + " WHERE username=?");
   const account = (name: string) => lookup.get(name) as Account | undefined;
   const auditRow = db.prepare(
-    "INSERT INTO " + events + "(actor,event,target) VALUES (?,?,?)",
+    "INSERT INTO " + events + "(actor,event,target,workspace) VALUES (?,?,?,?)",
   );
   function audit(actor: string, event: string, target = "") {
-    auditRow.run(actor, event, target);
+    const owner = account(actor);
+    if (owner) auditRow.run(actor, event, target, owner.workspace);
   }
   function issue(id: number) {
     const code = secret();
@@ -135,7 +169,7 @@ export function installAccess(
   });
 
   const resolve =
-    db.prepare(`SELECT u.id,u.username,u.role,s.seen FROM ${users} u
+    db.prepare(`SELECT u.id,u.username,u.role,u.workspace,s.seen FROM ${users} u
  JOIN ${sessions} s ON s.user_id=u.id WHERE s.fingerprint=? AND u.disabled=0 AND s.expires>? AND s.seen>?`);
   const touch = db.prepare(
     "UPDATE " + sessions + " SET seen=? WHERE fingerprint=? AND seen<?",
@@ -150,7 +184,7 @@ export function installAccess(
     const row = resolve.get(fp, now, now - idle) as
       (User & { seen: number }) | undefined;
     if (row && now - row.seen >= minute) touch.run(now, fp, now - minute);
-    return row && publicUser(row);
+    return row;
   }
   function start(req: FastifyRequest, reply: FastifyReply, user: User) {
     const now = Date.now(),
@@ -190,6 +224,11 @@ export function installAccess(
       .header("X-Frame-Options", "DENY")
       .header("Referrer-Policy", "no-referrer");
     const route = req.routeOptions.url;
+    if (
+      !site &&
+      !/^(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(req.headers.host ?? "")
+    )
+      return denied(reply);
     if (!route?.startsWith("/api/")) return;
     reply.header("Cache-Control", "no-store");
     const read = req.method === "GET" || req.method === "HEAD";
@@ -208,7 +247,7 @@ export function installAccess(
     if (
       (read && route === auth + "session") ||
       (req.method === "POST" &&
-        [auth + "login", auth + "activate"].includes(route))
+        [auth + "login", auth + "activate", auth + "register"].includes(route))
     )
       return;
     const user = current(req);
@@ -236,10 +275,51 @@ export function installAccess(
   api.get(auth + "session", async (req) => {
     const user = current(req);
     return user
-      ? { user, csrf: csrf(keyOf(req)) }
+      ? { user: publicUser(user), csrf: csrf(keyOf(req)) }
       : { user: null, setupRequired: !account("admin")?.hash };
   });
 
+  api.post(auth + "register", { bodyLimit: 4096 }, async (req, reply) => {
+    const parsed = registration.safeParse(req.body);
+    if (!parsed.success)
+      return reject(
+        reply,
+        400,
+        "Enter a valid email address and a password of 15–128 characters.",
+      );
+    const { email, password } = parsed.data;
+    const release = limit(req.ip, email);
+    if (!release) return limited(reply);
+    try {
+      const hash = await encode(password);
+      return atomic(() => {
+        const added = db
+          .prepare(
+            "INSERT INTO " +
+              users +
+              "(username,role,hash) VALUES (?,'admin',?) ON CONFLICT(username) DO NOTHING",
+          )
+          .run(email, hash);
+        if (!added.changes)
+          return reject(
+            reply,
+            409,
+            "Unable to create this account. Try signing in instead.",
+          );
+        const workspace = Number(added.lastInsertRowid);
+        db.prepare("UPDATE " + users + " SET workspace=? WHERE id=?").run(
+          workspace,
+          workspace,
+        );
+        seed(workspace);
+        audit(email, "registered");
+        reply.code(201);
+        return start(req, reply, account(email)!);
+      });
+    } finally {
+      release();
+    }
+  });
   api.post(auth + "activate", async (req, reply) => {
     const parsed = activation.safeParse(req.body);
     if (!parsed.success)
@@ -279,7 +359,7 @@ export function installAccess(
     }
   });
   api.post(auth + "login", async (req, reply) => {
-    const parsed = login.safeParse(req.body);
+    const parsed = z.union([emailLogin, login]).safeParse(req.body);
     if (!parsed.success) return invalid(reply);
     const { username: name, password } = parsed.data;
     const release = limit(req.ip, name);
@@ -290,7 +370,7 @@ export function installAccess(
       return atomic(() => {
         const user = account(name);
         if (!ok || !user || user.disabled || user.hash !== hash) {
-          audit("anonymous", "login_failed", name);
+          if (user) audit(name, "login_failed");
           return invalid(reply);
         }
         audit(name, "signed_in");
@@ -340,17 +420,23 @@ export function installAccess(
       release();
     }
   });
-  api.get(admin + "members", async () =>
+  api.get(admin + "members", async (req) =>
     db
       .prepare(
         "SELECT id,username,role,disabled,hash IS NULL AS pending,valid_until FROM " +
           users +
-          " ORDER BY id",
+          " WHERE workspace=? ORDER BY id",
       )
-      .all(),
+      .all(current(req)!.workspace),
   );
-  api.get(admin + "events", async () =>
-    db.prepare("SELECT * FROM " + events + " ORDER BY id DESC LIMIT 100").all(),
+  api.get(admin + "events", async (req) =>
+    db
+      .prepare(
+        "SELECT id,actor,event,target,recorded_at FROM " +
+          events +
+          " WHERE workspace=? ORDER BY id DESC LIMIT 100",
+      )
+      .all(current(req)!.workspace),
   );
   api.post(admin + "members", async (req, reply) =>
     atomic(() => {
@@ -369,8 +455,8 @@ export function installAccess(
       db.prepare(
         "INSERT INTO " +
           users +
-          "(username,role,invitation,valid_until) VALUES (?,?,?,?)",
-      ).run(name, role, digest(code), Date.now() + idle);
+          "(username,role,invitation,valid_until,workspace) VALUES (?,?,?,?,?)",
+      ).run(name, role, digest(code), Date.now() + idle, actor.workspace);
       audit(actor.username, "invited_" + role, name);
       reply.code(201);
       return { username: name, code };
@@ -388,7 +474,8 @@ export function installAccess(
         const user = db
           .prepare("SELECT * FROM " + users + " WHERE id=?")
           .get(Number(req.params.id)) as Account | undefined;
-        if (!user) return reject(reply, 404, "Member not found.");
+        if (!user || user.workspace !== actor.workspace)
+          return reject(reply, 404, "Member not found.");
         if (actor.id === user.id)
           return reject(reply, 409, "You cannot change your own access.");
         const edit = parsed.data;
@@ -428,5 +515,11 @@ export function installAccess(
       }),
   );
 
-  return { setupKey, current, audit };
+  function workspace(req: FastifyRequest) {
+    const actor = current(req);
+    if (!actor)
+      throw Object.assign(new Error("Sign in again."), { statusCode: 401 });
+    return actor.workspace;
+  }
+  return { setupKey, current, audit, workspace };
 }

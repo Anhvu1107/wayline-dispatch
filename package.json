@@ -12,7 +12,8 @@
     "test:browser": "tsx test/browser.mjs",
     "test:load": "tsx test/load.mjs",
     "test:smoke": "tsx test/load.mjs --quick",
-    "test:steady": "tsx test/load.mjs --steady"
+    "test:steady": "tsx test/load.mjs --steady",
+    "test:restart": "tsx --test test/restart.mjs"
   },
   "type": "module",
   "dependencies": {

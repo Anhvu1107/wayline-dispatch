@@ -78,7 +78,12 @@ try {
         };
         // Only use credentials on the ephemeral server controlled by this test.
         assert.equal(new URL(page.url()).origin, local);
-        await activate(app.setupKey);
+        await button("Create account").click();
+        await label("Email address").fill("owner@example.test");
+        await setPassword(password);
+        await noOverflow();
+        await button("Create account").click();
+        await page.locator("h1").waitFor();
         await button("Team").click();
         await label("New username").fill("reader");
         await button("Invite").click();
@@ -100,7 +105,7 @@ try {
         await setPassword(password + "2");
         await button("Save and sign out").click();
         await page.getByText(/Password changed/).waitFor();
-        await label("Username").fill("admin");
+        await label("Email address").fill("owner@example.test");
         await label("Password").fill(password);
         await button("Sign in").click();
         await button("Team").click();

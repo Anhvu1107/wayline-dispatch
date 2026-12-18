@@ -1,7 +1,10 @@
+import ProductArt from "./ProductArt";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   ShieldCheck,
+  EyeOff,
+  Route as ProductIcon,
   ArrowRight,
   LockKeyhole,
   LogOut,
@@ -80,30 +83,37 @@ function NewPassword() {
   );
 }
 
-function Login({
-  setup,
-  enter,
-}: {
-  setup: boolean;
-  enter: (s: Session) => void;
-}) {
-  const [activate, mode] = useState(setup);
+function Login({ enter }: { enter: (s: Session) => void }) {
+  const [mode, setMode] = useState<"signin" | "register" | "invite" | "team">(
+    "signin",
+  );
   const [busy, loading] = useState(false),
     [error, warn] = useState("");
+  const [visible, reveal] = useState(false);
+  const signUp = mode === "register";
+  const invite = mode === "invite";
+  const team = mode === "team" || invite;
+  function select(next: typeof mode) {
+    setMode(next);
+    warn("");
+    reveal(false);
+  }
   async function submit(e: FormEvent<HTMLFormElement>) {
-    const { username, password, repeat, code } = fields(e);
-    if (activate && repeat !== password) {
+    const { email, username, password, repeat, code } = fields(e);
+    if (busy) return;
+    if ((invite || signUp) && repeat !== password) {
       warn("Passwords do not match.");
       return;
     }
     loading(true);
     warn("");
     try {
+      const route = signUp ? "register" : invite ? "activate" : "login";
       enter(
-        await account<Session>(activate ? "auth/activate" : "auth/login", {
-          username,
+        await account<Session>("auth/" + route, {
+          ...(team ? { username } : { email }),
           password,
-          ...(activate ? { code } : {}),
+          ...(invite ? { code } : {}),
         }),
       );
     } catch (e) {
@@ -115,74 +125,112 @@ function Login({
   return (
     <>
       <h2>
-        {setup
-          ? "Set up your workspace"
-          : activate
-            ? "Accept an invitation"
-            : "Welcome back"}
+        {signUp
+          ? "Create an account"
+          : invite
+            ? "Join your team"
+            : team
+              ? "Team sign-in"
+              : "Welcome back"}
       </h2>
       <p>
-        {setup
-          ? "Enter the one-time code from your server terminal to activate the first administrator."
-          : activate
-            ? "Use the code shared by your administrator. Invitations expire in 30 minutes."
-            : "Sign in with your workspace account."}
+        {signUp
+          ? "Start with a private workspace and sample data."
+          : invite
+            ? "Use your username and one-time activation code."
+            : team
+              ? "Use the username your team assigned to you."
+              : "Sign in to continue to your workspace."}
       </p>
-      <form key={String(activate)} onSubmit={submit}>
+      <form key={mode} onSubmit={submit}>
         <label>
-          Username
+          {team ? "Username" : "Email address"}
           <input
+            name={team ? "username" : "email"}
+            type={team ? "text" : "email"}
             required
+            maxLength={team ? 32 : 254}
             autoComplete="username"
-            name="username"
-            defaultValue={setup ? "admin" : ""}
-            readOnly={setup}
-            maxLength={32}
             autoCapitalize="none"
+            spellCheck={false}
+            placeholder={team ? "Your username" : "you@example.com"}
           />
         </label>
-        {activate ? (
-          <>
-            <label>
-              Activation code
-              <input
-                type="password"
-                required
-                name="code"
-                autoComplete="one-time-code"
-              />
-            </label>
-            <NewPassword />
-          </>
-        ) : (
+        {invite && (
           <label>
-            Password
+            Activation code
             <input
+              name="code"
+              autoComplete="one-time-code"
               type="password"
               required
-              name="password"
-              autoComplete="current-password"
-              maxLength={128}
             />
           </label>
         )}
+        {invite || signUp ? (
+          <NewPassword />
+        ) : (
+          <div className="login-password">
+            <label>
+              Password
+              <input
+                type={visible ? "text" : "password"}
+                required
+                name="password"
+                autoComplete="current-password"
+                maxLength={128}
+              />
+            </label>
+            <button
+              type="button"
+              aria-label={visible ? "Hide password" : "Show password"}
+              aria-pressed={visible}
+              onClick={() => reveal(!visible)}
+            >
+              {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+        )}
         {error && <p role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>
-          {busy ? "Checking…" : activate ? "Activate account" : "Sign in"}
+        <button type="submit" className="primary login-submit" disabled={busy}>
+          {busy
+            ? "Please wait…"
+            : signUp
+              ? "Create account"
+              : invite
+                ? "Activate account"
+                : "Sign in"}
           <ArrowRight size={17} />
         </button>
       </form>
-      {!setup && (
-        <button
-          className="ac-link"
-          disabled={busy}
-          onClick={() => {
-            mode(!activate);
-            warn("");
-          }}
-        >
-          {activate ? "Back to sign in" : "I have an invitation"}
-        </button>
+      <div className="account-links">
+        {mode === "signin" && (
+          <>
+            <span>New here?</span>
+            <button disabled={busy} onClick={() => select("register")}>
+              Create account
+            </button>
+          </>
+        )}
+        {mode !== "signin" && (
+          <button disabled={busy} onClick={() => select("signin")}>
+            Back to sign in
+          </button>
+        )}
+      </div>
+      {!signUp && (
+        <div className="team-links">
+          {mode !== "team" && (
+            <button disabled={busy} onClick={() => select("team")}>
+              Team sign-in
+            </button>
+          )}
+          {!invite && (
+            <button disabled={busy} onClick={() => select("invite")}>
+              I have an invitation
+            </button>
+          )}
+        </div>
       )}
     </>
   );
@@ -457,19 +505,31 @@ export function Access({
   if (!demo && !user)
     return (
       <div className="ac-gate">
-        <div className="ac-box">
-          <div className="ac-brand">
-            <ShieldCheck size={24} />
-            {name}
+        <div className="account-frame">
+          <div className="account-art">
+            <div className="ac-brand">
+              <ProductIcon size={40} />
+              {name}
+            </div>
+            <ProductArt />
+            <div className="product-benefit">
+              <h2>One route for every stop.</h2>
+              <p>
+                Compare delivery sequences, check arrival times and save the
+                best run.
+              </p>
+            </div>
           </div>
-          {message && <div role="status">{message}</div>}
-          {session ? (
-            <Login setup={!!session.setupRequired} enter={enter} />
-          ) : message ? (
-            <button onClick={() => location.reload()}>Retry</button>
-          ) : (
-            <p>Checking session…</p>
-          )}
+          <div className="ac-box">
+            {message && <div role="status">{message}</div>}
+            {session ? (
+              <Login enter={enter} />
+            ) : message ? (
+              <button onClick={() => location.reload()}>Retry</button>
+            ) : (
+              <p>Checking session…</p>
+            )}
+          </div>
         </div>
       </div>
     );

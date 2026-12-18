@@ -2,7 +2,7 @@
 
 A last-mile route planner with an exact round-trip solver, interactive map and saved dispatch plans.
 
-[Open live app](https://wayline-dispatch.chatgpt-busi-6836.chatgpt.site/) · [CI results](https://github.com/Anhvu1107/wayline-dispatch/actions/workflows/check.yml) · [Business rules](src/domain.ts) · [API tests](test/api.test.ts)
+[Run locally](#run-locally) · [CI results](https://github.com/Anhvu1107/wayline-dispatch/actions/workflows/check.yml) · [Business rules](src/domain.ts) · [API tests](test/api.test.ts)
 
 ![Wayline running with sample data](docs/preview.png)
 
@@ -10,9 +10,9 @@ A last-mile route planner with an exact round-trip solver, interactive map and s
 
 Move the first stop down, set departure to 23:59 and optimize. Export the itinerary. The last row must return to North terminal on the following day.
 
-Sign in with ChatGPT to try the [live Wayline workspace](https://wayline-dispatch.chatgpt-busi-6836.chatgpt.site/). Each account has its own data in Cloudflare D1. Make a change and reload to verify it persists. **Reset sample** restores the initial workspace. Use synthetic data only.
+Create an account with an email and password to get your own private workspace. Save a change, sign out, restart the server and sign in again. The same SQLite file retains your changes.
 
-[Cloud deployment and architecture](cloud/README.md) · [Worker API](cloud/server/service.ts) · [Database schema](cloud/drizzle/0000_workspace.sql)
+[Sign-in preview](docs/login.png) · [Workspace isolation tests](test/email.test.ts) · [Persistence check](test/restart.mjs)
 
 ## How it works
 
@@ -26,7 +26,7 @@ The exact solver uses the remaining subset as a bit mask. The tests compare it t
 
 The time model uses a constant 25 km/h and five minutes per delivery. Arrival times round up from cumulative travel time, avoiding a new rounding error on every leg. The map has no live traffic or street restrictions.
 
-## Run the standalone Fastify version locally
+## Run locally
 
 Use Node.js 24.2 or newer and npm. No external services or API keys are required.
 
@@ -38,13 +38,13 @@ npm run build
 npm start
 ```
 
-Open [localhost on port 3000](http://127.0.0.1:3000). Set `PORT` or `DB_PATH` to override the defaults. The local database is `routes.db`. For a disposable session use `DB_PATH=:memory:`.
+Open [localhost on port 4102](http://localhost:4102). Set `PORT` or `DB_PATH` to override the defaults. The local database is `routes.db`. For a disposable session use `DB_PATH=:memory:`.
 
 ## Manage access on the local server
 
-On first launch, use the private code printed by `npm start` to activate `admin`. Choose a 15–128 character passphrase within 30 minutes. Restart to replace an unused setup code. Use **Team** to invite a Viewer or Editor, change access and review the audit log.
+Select **Create account**. Enter an email address and a unique passphrase of 15–128 characters. Registration signs you in as the administrator of a new workspace. Email is a local identifier. There is no verification email or password recovery. Use sample data.
 
-The API requires a session. Viewers can read the workspace, Editors can commit changes and Admins can also inspect history and manage the team. The hosted version uses ChatGPT sign-in. Use **Team** there to grant Viewer or Editor access by workspace ID.
+Use **Team** to invite a Viewer, Editor or Admin by username. A teammate can select **I have an invitation** to activate a one-time code and then use **Team sign-in**. Members see only their own workspace. Sign in with an email for a personal account.
 
 [Setup and HTTP headers](docs/ACCESS.md) · [Enforcement](src/access.ts) · [Access tests](test/access.test.ts) · [Load results](docs/LOAD.md)
 
@@ -54,6 +54,10 @@ The API requires a session. Viewers can read the workspace, Editors can commit c
 ![Team and role controls](docs/team.png)
 
 </details>
+
+## Verify persistence
+
+With Chrome installed and CHROME_CHANNEL set to chrome, run npm run test:restart after building. The test uses a disposable on-disk database, signs up in Chrome, commits a business action, signs out, stops the Node process and checks the complete saved snapshot from a fresh browser session after restarting. It leaves your application database untouched.
 
 ## Local API
 
