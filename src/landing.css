@@ -1,0 +1,416 @@
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.5 "Manrope Variable",
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+a,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+a {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+a {
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 5px;
+}
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.08;
+  letter-spacing: -0.047em;
+  text-wrap: balance;
+}
+p {
+  line-height: 1.62;
+  text-wrap: pretty;
+}
+svg {
+  display: block;
+  flex-shrink: 0;
+}
+.wrap {
+  width: min(1180px, 89%);
+  margin-inline: auto;
+}
+nav,
+footer,
+.links,
+.wordmark,
+.action,
+.sign,
+footer a {
+  display: flex;
+  align-items: center;
+}
+nav,
+footer {
+  justify-content: space-between;
+  gap: 16px;
+}
+nav {
+  height: 84px;
+}
+.wordmark {
+  font-size: 1.46rem;
+  font-weight: 780;
+  letter-spacing: -0.05em;
+  gap: 9px;
+  line-height: 1;
+}
+.links {
+  gap: 32px;
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+.lang {
+  font-size: 0.8rem;
+  min-width: 34px;
+  min-height: 34px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+}
+.sign,
+.action,
+footer a {
+  gap: 8px;
+}
+.sign,
+.action {
+  font-weight: 700;
+  justify-content: center;
+  line-height: 1.2;
+}
+.sign {
+  min-height: 42px;
+}
+.action {
+  width: fit-content;
+  padding: 16px 24px;
+  gap: 18px;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.action:hover {
+  transform: translateY(-3px);
+}
+.links a:hover,
+footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+footer {
+  padding-block: 34px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.88rem;
+}
+footer .wordmark {
+  font-size: 1.06rem;
+}
+footer .wordmark svg {
+  width: 22px;
+}
+footer span {
+  opacity: 0.78;
+}
+#features {
+  scroll-margin-top: 24px;
+}
+.kicker {
+  font-size: 0.76rem;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+:lang(vi) h1,
+:lang(vi) h2 {
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+@media (max-width: 720px) {
+  nav {
+    height: 72px;
+  }
+  .wrap {
+    width: 90%;
+  }
+  .wordmark {
+    font-size: 1.2rem;
+    gap: 6px;
+  }
+  .wordmark svg {
+    width: 23px;
+  }
+  .links {
+    gap: 12px;
+    font-size: 0.85rem;
+  }
+  .links > a:first-child {
+    display: none;
+  }
+  .sign {
+    gap: 4px;
+  }
+  .lang {
+    min-height: 32px;
+    min-width: 32px;
+  }
+  footer {
+    flex-wrap: wrap;
+    gap: 18px;
+    padding-block: 26px;
+  }
+  footer span {
+    order: 3;
+    width: 100%;
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 385px) {
+  nav {
+    gap: 4px;
+  }
+  .links {
+    gap: 7px;
+  }
+  .sign svg {
+    display: none;
+  }
+  .wordmark {
+    font-size: 1.07rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+:root {
+  --paper: #faf9f3;
+  --ink: #153c30;
+  --rule: #153c3030;
+}
+.wordmark svg {
+  transform: rotate(-12deg);
+  color: #dc5924;
+}
+.sign,
+.action {
+  background: #153c30;
+  color: white;
+  border-radius: 8px;
+}
+.sign {
+  padding: 0 16px;
+}
+.trip {
+  background: #e5eadd;
+  border: 1px solid var(--rule);
+  border-inline: 0;
+}
+.trip > .wrap {
+  display: grid;
+  grid-template-columns: 38% 62%;
+  align-items: center;
+}
+.brief {
+  position: relative;
+  z-index: 1;
+  padding: 70px 7% 70px 0;
+}
+.kicker {
+  color: #406b59;
+}
+.brief h1 {
+  font-size: clamp(3.5rem, 5.8vw, 5.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.072em;
+  margin: 27px 0 20px;
+}
+.brief h1 i {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.068em;
+}
+.brief p {
+  color: #40594f;
+  max-width: 375px;
+  font-size: 1.07rem;
+}
+.action {
+  background: #ff793e;
+  color: #202c21;
+  margin-top: 30px;
+}
+figure {
+  position: relative;
+  align-self: stretch;
+  min-width: 0;
+  border-inline: 1px solid var(--rule);
+  background: #eeeadd;
+}
+figure > svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  background: #f7f4ec;
+}
+figcaption {
+  position: absolute;
+  right: 4%;
+  bottom: 5%;
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  gap: 28px;
+  background: #fff;
+  border-radius: 13px;
+  box-shadow: 0 6px 26px #26413224;
+}
+figcaption b {
+  font-size: 1.22rem;
+  display: block;
+  line-height: 1.15;
+}
+figcaption button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 7px;
+  padding: 12px 14px;
+  background: var(--ink);
+  color: white;
+  font-size: 0.87rem;
+  font-weight: 650;
+}
+.guide {
+  display: flex;
+  gap: 5%;
+  padding: 56px 0;
+}
+.guide div {
+  flex: 1;
+  font-size: 1.24rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.guide p {
+  margin-top: 6px;
+  font-size: 0.98rem;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: #516358;
+}
+.guide svg {
+  margin: 3px 12px 8px 0;
+  float: left;
+  color: #c34317;
+}
+@media (max-width: 980px) {
+  .trip > .wrap {
+    width: 100%;
+    grid-template-columns: 43% 57%;
+  }
+  .brief {
+    padding: 50px 6% 50px 12%;
+  }
+  .brief h1 {
+    font-size: 3.2rem;
+  }
+  figure > svg {
+    height: auto;
+    position: static;
+  }
+  figure {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: #f7f4ec;
+  }
+  figcaption {
+    position: static;
+    justify-content: space-between;
+    margin: 14px;
+    gap: 3px;
+  }
+}
+@media (max-width: 740px) {
+  .trip > .wrap {
+    display: block;
+  }
+  .brief {
+    padding: 42px 5% 36px;
+  }
+  .brief h1 {
+    font-size: clamp(2.9rem, 12vw, 4rem);
+    margin: 20px 0;
+  }
+  .brief p {
+    font-size: 1rem;
+  }
+  .guide {
+    display: grid;
+    gap: 28px;
+    padding: 36px 0;
+  }
+  .sign {
+    padding: 0 10px;
+  }
+  figcaption {
+    padding: 12px;
+  }
+  figcaption b {
+    font-size: 1.05rem;
+  }
+  figcaption button {
+    font-size: 0.8rem;
+    padding: 12px 10px;
+  }
+  .action {
+    margin-top: 22px;
+  }
+}

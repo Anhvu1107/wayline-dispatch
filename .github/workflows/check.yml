@@ -19,6 +19,10 @@ jobs:
       - run: npm test
       - run: npm run test:smoke
       - run: npm run build
+      - run: npm run build:overview
+      - run: npm run test:landing
+        env:
+          CHROME_CHANNEL: chrome
       - run: npm run test:browser
         env:
           CHROME_CHANNEL: chrome
@@ -34,7 +38,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
-          path: pages
+          path: site-dist
   publish:
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

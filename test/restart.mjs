@@ -77,6 +77,7 @@ test(
       const click = async (name) =>
         page.getByRole("button", { name, exact: true }).click();
       await page.goto(origin);
+      await page.locator("[data-open]").first().click();
       await page.getByLabel("Email address", { exact: true }).waitFor();
       await page.evaluate(() => document.fonts.ready);
       if (process.env.CAPTURE_LOGIN === "1")
@@ -118,6 +119,7 @@ test(
       const mobile = await second.newPage();
       mobile.setDefaultTimeout(10000);
       await mobile.goto(next);
+      await mobile.locator("a.sign").click();
       await mobile.getByLabel("Email address", { exact: true }).fill(email);
       await mobile.getByLabel("Password", { exact: true }).fill(password);
       await mobile

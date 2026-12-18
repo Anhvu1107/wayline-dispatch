@@ -13,7 +13,9 @@
     "test:load": "tsx test/load.mjs",
     "test:smoke": "tsx test/load.mjs --quick",
     "test:steady": "tsx test/load.mjs --steady",
-    "test:restart": "tsx --test test/restart.mjs"
+    "test:restart": "tsx --test test/restart.mjs",
+    "build:overview": "vite build --mode overview",
+    "test:landing": "tsx test/landing.mjs"
   },
   "type": "module",
   "dependencies": {

@@ -387,3 +387,26 @@ dialog.ac-box::backdrop {
     width: 34px;
   }
 }
+
+.ac-home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin: 0 0 12px;
+  color: var(--mute);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.ac-back {
+  font-size: 1.15rem;
+  padding: 2px;
+  color: var(--ink);
+}
+.ac-home:hover,
+.ac-back:hover {
+  text-decoration: underline;
+}
+.account-art a.ac-brand {
+  text-decoration: none;
+  width: fit-content;
+}
