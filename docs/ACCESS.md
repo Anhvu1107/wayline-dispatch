@@ -1,4 +1,4 @@
-# Workspace access
+# Local Fastify workspace access
 
 ## First run
 
@@ -8,7 +8,7 @@
 4. Use a separate browser profile to open **I have an invitation**. Activate the second account. Compare the available actions. Disable the account from the admin profile, then refresh the second profile. It should ask for sign-in. Enabling the account again requires a fresh login.
 5. Inspect **Team → Activity**. Business events include the actor, operation, UTC time and committed version. The UI lists the most recent 100 entries. The table remains local and requires a retention policy for long-term use.
 
-The public Pages build is a self-contained exercise with an Editor/Viewer switch and synthetic data in browser storage. It has no password prompts or connected admin API. Always use the connected build to test enforcement.
+The [live portfolio](https://anhvu-fullstack.chatgpt-busi-6836.chatgpt.site/) uses ChatGPT sign-in, isolated Cloudflare D1 workspaces and per-project sharing. Each visitor manages only their own workspace. Use **Team** to copy your ID or grant access and share a project link. GitHub Pages forwards visitors to this deployment. The one-time code flow above applies only to the standalone server.
 
 ## Access matrix
 
